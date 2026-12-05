@@ -1,0 +1,26 @@
+{
+  "name": "bai-thuc-hanh-de-tai-6",
+  "version": "1.0.0",
+  "private": true,
+  "author": "Nguyễn Quang Thắng",
+  "description": "Bài thực hành Đề tài 06 - Hệ thống giám sát cảm biến IoT (Sensor API, RabbitMQ, Monitor Worker, PostgreSQL, Notification Service, Dashboard Client)",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start:api": "node services/sensor-api/src/index.js",
+    "start:worker": "node services/monitor-worker/src/index.js",
+    "start:notifier": "node services/notification-service/src/index.js",
+    "start:dashboard": "node services/dashboard-client/src/index.js",
+    "start:simulator": "node services/sensor-simulator/src/index.js",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down -v",
+    "docker:logs": "docker compose logs -f"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
