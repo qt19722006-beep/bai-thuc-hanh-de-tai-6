@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài thực hành Đề tài 06 — Hệ thống giám sát cảm biến IoT</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">IoT</div>
+      <div>
+        <h1>Hệ thống giám sát cảm biến IoT</h1>
+        <p class="subtitle">Sensor API · RabbitMQ · Monitor Worker · PostgreSQL · WebSocket Realtime</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div id="ws-status" class="ws-pill disconnected">
+        <span class="dot"></span>
+        <span id="ws-status-text">Đang kết nối WS...</span>
+      </div>
+      <button id="btn-refresh" class="btn btn-secondary" type="button">Làm mới</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Row -->
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Tổng số cảm biến</span>
+        <strong id="kpi-total" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Hoạt động bình thường</span>
+        <strong id="kpi-normal" class="kpi-value text-ok">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Đang vượt ngưỡng</span>
+        <strong id="kpi-alert" class="kpi-value text-danger">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Bản ghi realtime nhận được</span>
+        <strong id="kpi-events" class="kpi-value text-accent">0</strong>
+      </article>
+    </section>
+
+    <!-- Main Dashboard Grid -->
+    <section class="main-grid">
+      <div class="left-column">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Trạng thái cảm biến</h2>
+            <span class="hint">Nhấn vào cảm biến để xem biểu đồ & lịch sử</span>
+          </div>
+          <div id="sensor-grid" class="sensor-grid">
+            <div class="empty-state">Đang tải danh sách cảm biến...</div>
+          </div>
+        </div>
+
+        <!-- History & Chart Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Tra cứu lịch sử & Biểu đồ</h2>
+            <span id="selected-sensor-label" class="badge">Chưa chọn cảm biến</span>
+          </div>
+
+          <form id="history-filter-form" class="filter-bar">
+            <label>
+              Cảm biến
+              <select id="history-sensor-select"></select>
+            </label>
+            <label>
+              Từ thời điểm
+              <input id="filter-from" type="datetime-local" />
+            </label>
+            <label>
+              Đến thời điểm
+              <input id="filter-to" type="datetime-local" />
+            </label>
+            <label class="checkbox-inline">
+              <input id="filter-alert-only" type="checkbox" />
+              Chỉ hiện cảnh báo
+            </label>
+            <button class="btn btn-primary" type="submit">Tra cứu</button>
+          </form>
+
+          <div id="chart-container" class="chart-box">
+            <div class="empty-state">Chọn một cảm biến để hiển thị biểu đồ đo theo thời gian.</div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời điểm đo</th>
+                  <th>Cảm biến</th>
+                  <th>Giá trị đo</th>
+                  <th>Ngưỡng</th>
+                  <th>Trạng thái</th>
+                  <th>Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr><td colspan="6" class="empty-cell">Chưa có dữ liệu lịch sử</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Realtime Alerts & Controls -->
+      <aside class="right-column">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Cảnh báo Realtime</h2>
+            <span id="alert-count-badge" class="badge badge-danger">0</span>
+          </div>
+          <div id="alert-feed" class="alert-feed">
+            <div class="empty-state">Chưa có cảnh báo vượt ngưỡng nào.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Gửi dữ liệu đo thủ công</h2>
+          </div>
+          <form id="manual-reading-form" class="stack-form">
+            <label>
+              Cảm biến
+              <select id="manual-sensor-select" required></select>
+            </label>
+            <label>
+              Giá trị đo
+              <input id="manual-value" type="number" step="any" placeholder="VD: 42.5" required />
+            </label>
+            <button class="btn btn-primary" type="submit">Gửi qua Sensor API → RabbitMQ</button>
+            <p id="manual-reading-msg" class="form-msg"></p>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Đăng ký cảm biến mới</h2>
+          </div>
+          <form id="register-sensor-form" class="stack-form">
+            <label>
+              Mã cảm biến (ID)
+              <input id="reg-id" type="text" placeholder="VD: TEMP-02" required />
+            </label>
+            <label>
+              Tên cảm biến
+              <input id="reg-name" type="text" placeholder="Nhiệt độ phòng máy 2" required />
+            </label>
+            <div class="row-2">
+              <label>
+                Loại
+                <input id="reg-type" type="text" value="temperature" required />
+              </label>
+              <label>
+                Đơn vị
+                <input id="reg-unit" type="text" value="°C" required />
+              </label>
+            </div>
+            <label>
+              Vị trí lắp đặt
+              <input id="reg-location" type="text" placeholder="Tầng 3 - Khu B" />
+            </label>
+            <div class="row-2">
+              <label>
+                Ngưỡng trên (Max)
+                <input id="reg-threshold" type="number" step="any" value="35" required />
+              </label>
+              <label>
+                Ngưỡng dưới (Min, tùy chọn)
+                <input id="reg-min-threshold" type="number" step="any" placeholder="Để trống nếu không dùng" />
+              </label>
+            </div>
+            <button class="btn btn-secondary" type="submit">Đăng ký cảm biến</button>
+            <p id="register-sensor-msg" class="form-msg"></p>
+          </form>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

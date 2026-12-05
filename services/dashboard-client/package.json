@@ -1,0 +1,10 @@
+{
+  "name": "@iot/dashboard-client",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {
+    "@iot/shared": "*",
+    "express": "^4.21.2"
+  }
+}
